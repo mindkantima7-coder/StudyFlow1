@@ -4,8 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>StudyFlow | Student Planner</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script>
+  document.documentElement.style.visibility='hidden';
+  const sb=window.supabase&&window.supabase.createClient("https://edwitjkujpwjbqfubkvj.supabase.co","sb_publishable_Q4ezig4OFh2I5PDio22cAg_MYlFdlix");
+  (async()=>{
+    if(sb){const {data}=await sb.auth.getSession();if(!data.session)return location.replace('register.html')}
+    document.documentElement.style.visibility='';
+  })();
+  async function logout(){if(sb)await sb.auth.signOut({scope:'local'});location.replace('register.html')}
+  </script>
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#5b4cf0">
+  <meta name="theme-color" content="#ffffff">
   <link rel="apple-touch-icon" href="icons/icon-192x192.png">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
@@ -128,6 +138,12 @@ body{font-family:"IBM Plex Sans Thai",sans-serif;color:var(--navy);background:ra
 button:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.page-content{animation:none}}
 @media print{body{background:#fff}}
+</style>
+<style>
+:root:not([data-bs-theme=dark]){--bg:#f7f9fc;--card:#fff;--line:#e9edf5;--navy:#1e293b;--muted:#64748b}
+:root:not([data-bs-theme=dark]) body{background:linear-gradient(180deg,#eef4ff,#f7f9fc 320px) fixed}
+:root:not([data-bs-theme=dark]) :is(.summary-card,.menu-card,.panel,.soft-card,.task-row,.schedule-day){box-shadow:0 4px 18px rgba(30,60,120,.06)}
+:root:not([data-bs-theme=dark]) :is(.welcome-card,.page-hero){background:linear-gradient(125deg,#4f7cf7,#6ea8fe 60%,#7dd3e8);box-shadow:0 12px 30px rgba(79,124,247,.22)}
 </style>
 </head>
 <body>
@@ -437,7 +453,7 @@ button:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}
         <div class="profile-info"><span>สถานะ</span><strong class="text-success">กำลังศึกษา</strong></div>
       </section>
       <section class="soft-card p-4 mb-3"><h5 class="fw-bold mb-3"><i class="bi bi-sliders text-primary me-2"></i>การตั้งค่า</h5>
-        <a href="register.html" class="btn btn-primary w-100 mb-2">สมัครสมาชิก</a>
+        <button type="button" class="btn btn-outline-danger w-100 mb-2" onclick="logout()">ออกจากระบบ</button>
         <button class="profile-action w-100 mb-2 text-start" onclick="openInfo('แก้ไขโปรไฟล์','สามารถเพิ่มชื่อจริง รหัสนักศึกษา และสาขาวิชาได้ในขั้นตอนถัดไป')"><i class="bi bi-pencil-square"></i><span class="flex-grow-1">แก้ไขข้อมูลส่วนตัว</span><i class="bi bi-chevron-right text-secondary"></i></button>
         <button class="profile-action w-100 text-start" onclick="openInfo('เกี่ยวกับ StudyFlow','StudyFlow คือ Student Planner สำหรับจัดการตารางเรียนและงานของนักศึกษา')"><i class="bi bi-info-circle"></i><span class="flex-grow-1">เกี่ยวกับแอปพลิเคชัน</span><i class="bi bi-chevron-right text-secondary"></i></button>
       </section>
@@ -452,12 +468,12 @@ button:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}
 const root=document.documentElement,btn=document.createElement('button');
 btn.type='button';btn.className='btn btn-light';btn.setAttribute('aria-label','สลับธีมสว่าง/มืด');
 document.querySelector('.navbar.fixed-top .d-flex.gap-2').prepend(btn);
-function theme(t){root.dataset.bsTheme=t;btn.innerHTML='<i class="bi bi-'+(t==='dark'?'sun':'moon-stars')+' fs-5"></i>';try{localStorage.setItem('sf-theme',t)}catch(e){}}
-let saved;try{saved=localStorage.getItem('sf-theme')}catch(e){}
+function theme(t){root.dataset.bsTheme=t;btn.innerHTML='<i class="bi bi-'+(t==='dark'?'sun':'moon-stars')+' fs-5"></i>';try{localStorage.setItem('sf-theme2',t)}catch(e){}}
+let saved;try{saved=localStorage.getItem('sf-theme2')}catch(e){}
 btn.onclick=()=>theme(root.dataset.bsTheme==='dark'?'light':'dark');
-theme(saved||'dark');
+theme(saved||'light');
 addEventListener('beforeprint',()=>root.dataset.bsTheme='light');
-addEventListener('afterprint',()=>{try{theme(localStorage.getItem('sf-theme')||'dark')}catch(e){theme('dark')}});
+addEventListener('afterprint',()=>{try{theme(localStorage.getItem('sf-theme2')||'light')}catch(e){theme('light')}});
 const mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
 function live(){
   const hero=document.querySelector('.welcome-card');if(!hero)return;

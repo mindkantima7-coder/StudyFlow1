@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyFlow | Student Planner</title>
+<link rel="apple-touch-icon" href="icons/icon-192x192.png?v=2">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script>
+  document.documentElement.style.visibility='hidden';
+  const sb=window.supabase&&window.supabase.createClient("https://edwitjkujpwjbqfubkvj.supabase.co","sb_publishable_Q4ezig4OFh2I5PDio22cAg_MYlFdlix");
+  (async()=>{
+    if(sb){const {data}=await sb.auth.getSession();if(!data.session)return location.replace('register.html')}
+    document.documentElement.style.visibility='';
+  })();
+  async function logout(){if(sb)await sb.auth.signOut({scope:'local'});location.replace('register.html')}
+  </script>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ffffff">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <style>
+    :root{--blue:#2563eb;--navy:#172b4d;--muted:#718096;--bg:#f4f7fc;--line:#e8edf5}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--navy);font-family:Arial,"Noto Sans Thai",sans-serif;padding-top:78px;padding-bottom:94px}
+    .navbar{height:66px;background:#fff}
+    .brand-icon{width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,#2563eb,#60a5fa);color:#fff;display:grid;place-items:center}
+    .main-container{max-width:1120px}
+    .welcome-card{border:0;border-radius:22px;color:#fff;background:linear-gradient(120deg,#1e55c9,#60a5fa);overflow:hidden}
+    .welcome-card .card-body{padding:28px}
+    .summary-card,.menu-card,.panel{border:0;border-radius:18px;box-shadow:0 5px 20px rgba(31,55,90,.055)}
+    .summary-card i{font-size:25px}
+    .menu-card{height:100%;transition:.2s}
+    .menu-card:hover{transform:translateY(-3px)}
+    .menu-icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:23px;margin-bottom:14px}
+    .task-item{padding:15px 0;border-bottom:1px solid var(--line)}
+    .task-item:last-child{border-bottom:0}
+    .bottom-nav{height:76px;background:#fff;z-index:1030}
+    .bottom-nav .container{height:100%}
+    .bottom-nav button{flex:1;border:0;background:transparent;color:#8995a6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px}
+    .bottom-nav button i{font-size:21px}
+    .bottom-nav button.active{color:var(--blue);font-weight:700}
+    .page-content{animation:fadeIn .22s ease}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+    .section-title{font-weight:750}
+    .schedule-day{border:1px solid var(--line);border-radius:16px;background:#fff;padding:16px;margin-bottom:12px}
+    .schedule-class{border-left:4px solid var(--blue);background:#f3f7ff;border-radius:10px;padding:12px 14px;margin-top:10px}
+    .schedule-class:nth-child(odd){border-left-color:#0d9488;background:#effcf9}
+    .schedule-time{font-size:12px;color:#64748b;font-weight:700}
+    .day-tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 10px}
+    .day-tabs button{white-space:nowrap;border:1px solid #dbe4f0;background:#fff;color:#52627a;border-radius:999px;padding:8px 15px;font-size:13px}
+    .day-tabs button.active{background:var(--blue);border-color:var(--blue);color:#fff}
+    .info-pill{display:inline-flex;align-items:center;gap:6px;background:#eef4ff;color:#2456b7;padding:6px 10px;border-radius:999px;font-size:12px}
+    .empty-note{border:1px dashed #cbd5e1;border-radius:12px;padding:18px;color:#64748b;text-align:center}
+
+    .timetable-scroll{width:100%;overflow-x:auto;border-radius:12px}
+    .timetable-table{min-width:1250px;border-color:#dce4ef;font-size:12px}
+    .timetable-table th{background:#f1f5fb;color:#52627a;font-weight:700;white-space:nowrap;padding:11px 8px}
+    .timetable-table thead th{font-size:11px}
+    .timetable-table .day-heading{min-width:112px;background:#eaf1ff;color:#1e40af}
+    .timetable-table td{padding:9px 6px;height:66px}
+    .timetable-table .subject-cell{background:#fff;color:#26364d;min-width:78px}
+    .subject-cell strong,.subject-cell span,.subject-cell small{display:block}
+    .subject-cell strong{font-size:12px;color:#2457b7}
+    .subject-cell span{font-size:11px;color:#64748b;margin-top:3px}
+    .subject-cell small{font-size:11px;color:#475569;margin-top:2px}
+    .timetable-table .special-cell{font-size:11px;font-weight:600}
+    .activity-cell{background:#f1f5f9;color:#64748b}
+    .activity-cell span{writing-mode:vertical-rl;display:inline-block;max-height:130px}
+    .lunch-cell{background:#fff7ed;color:#c2410c}
+    .home-cell{background:#f5f3ff;color:#6d28d9}
+    @media print{body{padding:0;background:#fff}.navbar,.bottom-nav,.btn,.info-pill,.text-secondary:last-child{display:none!important}.main-container{max-width:none!important}.timetable-table{min-width:0;font-size:9px}.timetable-table th,.timetable-table td{padding:4px}}
+
+
+    /* Enhanced task, progress and profile pages */
+    .page-hero{background:linear-gradient(125deg,#173b82,#3478e8);color:#fff;border:0;border-radius:22px;overflow:hidden;box-shadow:0 12px 28px rgba(37,99,235,.14)}
+    .page-hero .card-body{padding:24px}
+    .soft-card{background:#fff;border:1px solid #edf1f7;border-radius:20px;box-shadow:0 7px 22px rgba(31,55,90,.055)}
+    .metric-icon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:20px}
+    .task-row{display:flex;align-items:center;gap:13px;padding:16px;border:1px solid #edf1f7;border-radius:16px;background:#fff;transition:.2s}
+    .task-row:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(31,55,90,.07)}
+    .task-check{width:22px;height:22px;accent-color:#2563eb;flex:0 0 auto}
+    .task-status{font-size:11px;font-weight:700;padding:6px 10px;border-radius:999px;white-space:nowrap}
+    .task-status.pending{background:#fff4db;color:#a16207}
+    .task-status.doing{background:#eaf1ff;color:#2456b7}
+    .task-status.done{background:#e7f8ef;color:#15803d}
+    .progress-track{height:10px;border-radius:99px;background:#edf2f8;overflow:hidden}
+    .progress-track .progress-bar{border-radius:99px}
+    .progress-ring{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#2563eb 0 80%,#e8eef8 80% 100%);position:relative;margin:auto}
+    .progress-ring:before{content:"";position:absolute;inset:11px;background:#fff;border-radius:50%}
+    .progress-ring-content{position:relative;text-align:center}
+    .profile-cover{height:112px;background:linear-gradient(120deg,#1d4ed8,#60a5fa);border-radius:20px 20px 0 0}
+    .profile-avatar{width:94px;height:94px;border-radius:26px;border:5px solid #fff;background:#eaf1ff;color:#2563eb;display:grid;place-items:center;font-size:42px;margin:-48px auto 0;position:relative;box-shadow:0 5px 18px rgba(31,55,90,.12)}
+    .profile-info{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #edf1f7}
+    .profile-info:last-child{border-bottom:0}
+    .profile-info span{color:#718096}
+    .profile-action{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid #edf1f7;border-radius:14px;color:#243b60;background:#fff}
+    .profile-action i{font-size:19px;color:#2563eb}
+    @media(max-width:575px){.page-hero .card-body{padding:20px}.task-row{align-items:flex-start}.task-status{font-size:10px}.profile-info{font-size:14px}}
+
+    @media(min-width:768px){.welcome-card .card-body{padding:34px}.schedule-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.schedule-day{margin-bottom:0}}
+    @media(max-width:420px){.summary-card .card-body{padding:12px 5px}.summary-card p{font-size:11px}.bottom-nav button{font-size:10px}.welcome-card .card-body{padding:22px}}
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style id="nx">
+:root{--bg:#eef1fb;--card:rgba(255,255,255,.78);--line:rgba(80,90,170,.14);--navy:#171a3a;--muted:#666d92;--ac:#5b4cf0;--ac2:#0fb5c9}
+:root[data-bs-theme=dark]{--bg:#0b0d22;--card:rgba(30,34,70,.62);--line:rgba(150,160,255,.17);--navy:#eceeff;--muted:#9da4cc;--ac:#8b7dff;--ac2:#37e0e8;--bs-body-color:#eceeff;--bs-secondary-color:#9da4cc;color-scheme:dark}
+body{font-family:"IBM Plex Sans Thai",sans-serif;color:var(--navy);background:radial-gradient(60vw 50vh at 0 0,rgba(110,90,255,.22),transparent),radial-gradient(55vw 50vh at 100% 35%,rgba(20,200,220,.16),transparent),var(--bg) fixed}
+[data-bs-theme=dark] .text-secondary{color:var(--muted)!important}
+.navbar.fixed-top{background:var(--card);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+.brand-icon,.btn-primary{background:linear-gradient(135deg,#5b4cf0,#2f7df4);border:0;color:#fff}
+.navbar-brand,.offcanvas-title{color:var(--navy)!important}
+.btn-light{background:var(--card);border:1px solid var(--line);color:var(--navy)}
+.summary-card,.menu-card,.panel,.soft-card,.schedule-day,.task-row,.profile-action,.modal-content,.offcanvas,.list-group-item{background:var(--card);color:var(--navy);border:1px solid var(--line)!important;box-shadow:0 10px 30px rgba(20,20,80,.09)}
+.summary-card,.menu-card,.panel,.soft-card{backdrop-filter:blur(14px);border-radius:22px}
+.offcanvas{background:var(--bg)}
+.menu-card:hover{border-color:var(--ac)!important;box-shadow:0 12px 32px rgba(110,90,255,.28)}
+.welcome-card,.page-hero{background:radial-gradient(circle at 90% 10%,rgba(55,224,232,.6),transparent 45%),linear-gradient(130deg,#2b1c8f,#5b4cf0 60%,#2563c9);color:#fff;border-radius:28px;box-shadow:0 18px 45px rgba(91,76,240,.35)}
+.summary-card h3{font-variant-numeric:tabular-nums}
+.bottom-nav.fixed-bottom{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:560px;margin:auto;height:68px;padding:6px;border-radius:24px;background:var(--card);backdrop-filter:blur(20px);border:1px solid var(--line)}
+.bottom-nav button{border-radius:18px;height:54px;color:var(--muted)}
+.bottom-nav button.active{color:#fff;background:linear-gradient(135deg,#5b4cf0,#2f7df4);box-shadow:0 6px 18px rgba(91,76,240,.45)}
+.schedule-class,.schedule-class:nth-child(odd),.info-pill,.profile-avatar{background:rgba(110,100,255,.13);color:var(--navy)}
+.schedule-time,.profile-info span{color:var(--muted)}
+.profile-info{border-color:var(--line)}
+.profile-avatar,.progress-ring:before{border-color:var(--bg)}
+.progress-ring:before{background:var(--bg)}
+.progress-track{background:var(--line)}
+.day-tabs button{background:var(--card);border-color:var(--line);color:var(--navy)}
+.day-tabs button.active{background:var(--ac);border-color:var(--ac);color:#fff}
+[data-bs-theme=dark] .timetable-table{--bs-table-bg:transparent;border-color:var(--line)}
+[data-bs-theme=dark] .timetable-table th,[data-bs-theme=dark] .timetable-table td{background:#171b3d;color:#dfe2ff}
+[data-bs-theme=dark] .subject-cell strong{color:#9fe9ff}
+[data-bs-theme=dark] .subject-cell span,[data-bs-theme=dark] .subject-cell small{color:#b4badf}
+#live{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px 20px;backdrop-filter:blur(14px)}
+#live .bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden}
+#live .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2))}
+button:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.page-content{animation:none}}
+@media print{body{background:#fff}}
+</style>
+<style>
+:root:not([data-bs-theme=dark]){--bg:#f7f9fc;--card:#fff;--line:#e9edf5;--navy:#1e293b;--muted:#64748b}
+:root:not([data-bs-theme=dark]) body{background:linear-gradient(180deg,#eef4ff,#f7f9fc 320px) fixed}
+:root:not([data-bs-theme=dark]) :is(.summary-card,.menu-card,.panel,.soft-card,.task-row,.schedule-day){box-shadow:0 4px 18px rgba(30,60,120,.06)}
+:root:not([data-bs-theme=dark]) :is(.welcome-card,.page-hero){background:linear-gradient(125deg,#4f7cf7,#6ea8fe 60%,#7dd3e8);box-shadow:0 12px 30px rgba(79,124,247,.22)}
+</style>
+<style id="clean">
+:root:not([data-bs-theme=dark]){--ac:#10a37f;--ac2:#34d399;--navy:#14261f;--muted:#6b7c75}
+:root:not([data-bs-theme=dark]) body{background:#f6faf8}
+:root:not([data-bs-theme=dark]) :is(.welcome-card,.page-hero){background:linear-gradient(135deg,#d9f7ea,#e8f4ff);color:#14261f;border:1px solid #cfeee0!important;box-shadow:none}
+:root:not([data-bs-theme=dark]) :is(.brand-icon,.btn-primary,.bottom-nav button.active){background:#10a37f;color:#fff;box-shadow:none}
+:root:not([data-bs-theme=dark]) .navbar-brand{color:#0b7a5e!important}
+:root:not([data-bs-theme=dark]) .welcome-card .btn-light{background:#10a37f;border:0;color:#fff!important}
+:root:not([data-bs-theme=dark]) .btn-outline-primary{--bs-btn-color:#0b7a5e;--bs-btn-border-color:#bfe6d6;--bs-btn-hover-bg:#10a37f;--bs-btn-hover-border-color:#10a37f}
+.welcome-card{text-align:center}
+.menu-card{text-align:center}
+.menu-card .menu-icon{width:64px;height:64px;border-radius:50%;margin:0 auto 12px;font-size:28px}
+.menu-card p{display:none}
+.summary-card{border-radius:999px!important}
+.summary-card i{display:none}
+</style>
+<style>.profile-cover{background:linear-gradient(120deg,#10a37f,#7ddcc0)}.profile-avatar{background:#e3f7ef;color:#0b7a5e}main .text-primary{color:#0b7a5e!important}</style>
+</head>
+<body>
+<nav class="navbar fixed-top shadow-sm">
+  <div class="container main-container">
+    <a href="#" class="navbar-brand d-flex align-items-center gap-2 fw-bold text-primary" onclick="goPage('home');return false">
+      <img src="icons/icon-192x192.png?v=2" alt="" width="40" height="40" style="border-radius:13px">StudyFlow
+    </a>
+    <div class="d-flex gap-2">
+      <button class="btn btn-light position-relative" type="button" id="bell" aria-label="การแจ้งเตือน" onclick="openNotes()"><i class="bi bi-bell fs-5"></i></button>
+      <button class="btn btn-primary" type="button" data-bs-toggle="offcanvas" data-bs-target="#sideMenu" aria-label="เปิดเมนู"><i class="bi bi-list fs-4"></i></button>
+    </div>
+  </div>
+</nav>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="sideMenu">
+  <div class="offcanvas-header">
+    <h5 class="offcanvas-title fw-bold text-primary"><i class="bi bi-mortarboard-fill me-2"></i>StudyFlow Menu</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="ปิด"></button>
+  </div>
+  <div class="offcanvas-body">
+    <p class="text-secondary small">เมนูหลัก</p>
+    <div class="list-group list-group-flush">
+      <button class="list-group-item list-group-item-action" onclick="goPage('home')"><i class="bi bi-house me-2"></i>หน้าหลัก</button>
+      <button class="list-group-item list-group-item-action" onclick="goPage('schedule')"><i class="bi bi-calendar3 me-2"></i>ตารางเรียน</button>
+      <button class="list-group-item list-group-item-action" onclick="goPage('tasks')"><i class="bi bi-journal-check me-2"></i>รายการงาน</button>
+      <button class="list-group-item list-group-item-action" onclick="goPage('progress')"><i class="bi bi-bar-chart me-2"></i>ความคืบหน้า</button>
+      <button class="list-group-item list-group-item-action" onclick="goPage('profile')"><i class="bi bi-person me-2"></i>โปรไฟล์</button>
+    </div>
+    <hr><div class="alert alert-primary small mb-0"><i class="bi bi-info-circle me-1"></i> StudyFlow Student Planner</div>
+  </div>
+</div>
+
+<main class="container main-container">
+  <div id="pageContent"></div>
+</main>
+
+<div class="modal fade" id="infoModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 rounded-4">
+    <div class="modal-header"><h5 class="modal-title fw-bold" id="modalTitle">StudyFlow</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button></div>
+    <div class="modal-body p-4 text-center"><i class="bi bi-mortarboard-fill text-primary" style="font-size:48px"></i><div id="modalMessage" class="mt-3"></div></div>
+    <div class="modal-footer"><button type="button" class="btn btn-primary w-100" data-bs-dismiss="modal">ตกลง</button></div>
+  </div></div>
+</div>
+
+<nav class="navbar fixed-bottom bottom-nav shadow-lg">
+  <div class="container main-container d-flex justify-content-around">
+    <button type="button" class="active" data-page="home"><i class="bi bi-house-door-fill"></i><span>หน้าหลัก</span></button>
+    <button type="button" data-page="schedule"><i class="bi bi-calendar3"></i><span>ตารางเรียน</span></button>
+    <button type="button" data-page="tasks"><i class="bi bi-journal-check"></i><span>รายการงาน</span></button>
+    <button type="button" data-page="progress"><i class="bi bi-bar-chart"></i><span>ความคืบหน้า</span></button>
+    <button type="button" data-page="profile"><i class="bi bi-person"></i><span>โปรไฟล์</span></button>
+  </div>
+</nav>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // ตารางเรียนจากภาพ ภาคเรียนที่ 2/2569
+  const timetable = [
+    {day:'วันจันทร์',classes:[
+      {time:'08:00–12:00',code:'31903-2004',room:'221',teacher:'มยุรี'},
+      {time:'13:00–14:00',code:'31903-2004',room:'221',teacher:'มยุรี'},
+      {time:'14:00–19:00',code:'31900-1003',room:'221',teacher:'อมรภัทร'}
+    ]},
+    {day:'วันอังคาร',classes:[
+      {time:'08:00–12:00',code:'31901-2008',room:'445',teacher:'พิสิษฐ์'},
+      {time:'13:00–14:00',code:'31901-2008',room:'445',teacher:'พิสิษฐ์'},
+      {time:'14:00–19:00',code:'31901-2011',room:'comIT1',teacher:'อุดม'}
+    ]},
+    {day:'วันพุธ',classes:[
+      {time:'08:00–12:00',code:'30000-1302',room:'224',teacher:'ปิยะรัตน์'},
+      {time:'13:00–14:00',code:'30000-1212',room:'233',teacher:'กาญจนา'},
+      {time:'14:00–16:00',code:'30000-2002',room:'comIT1',teacher:'อุดม'},
+      {time:'16:00–18:00',code:'31901-2017',room:'comIT2',teacher:'ชัฎชกริช'},
+      {time:'18:00–19:00',code:'30000-1212',room:'233',teacher:'กาญจนา'}
+    ]},
+    {day:'วันพฤหัสบดี',classes:[
+      {time:'08:00–12:00',code:'31901-2005',room:'445',teacher:'พิสิษฐ์'},
+      {time:'13:00–14:00',code:'31901-2005',room:'445',teacher:'พิสิษฐ์'},
+      {time:'14:00–19:00',code:'31901-2009',room:'comIT2',teacher:'ภานุวัฒน์ จันทรพร'}
+    ]},
+    {day:'วันศุกร์',classes:[
+      {time:'08:00–12:00',code:'31901-2013',room:'221',teacher:'อมรภัทร'},
+      {time:'13:00–14:00',code:'31901-2013',room:'221',teacher:'อมรภัทร'},
+      {time:'14:00–16:00',code:'30000-1202',room:'222',teacher:'ยุทธนา'},
+      {time:'16:00–19:00',code:'30000-1501',room:'232',teacher:'ศรัณย์ภัทร'}
+    ]}
+  ];
+  const uniqueSubjects = [...new Set(timetable.flatMap(d=>d.classes.map(c=>c.code)))].length;
+  let selectedDay = 0;
+
+  function openInfo(title,message){
+    document.getElementById('modalTitle').textContent=title;
+    document.getElementById('modalMessage').textContent=message;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('infoModal')).show();
+  }
+  function closeMenu(){
+    const el=document.getElementById('sideMenu');
+    const instance=bootstrap.Offcanvas.getInstance(el);
+    if(el.classList.contains('show') && instance) instance.hide();
+  }
+  function goPage(page){
+    closeMenu();
+    document.querySelectorAll('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+    const pages={home:homePage,schedule:schedulePage,tasks:tasksPage,progress:progressPage,profile:profilePage};
+    document.getElementById('pageContent').innerHTML=(pages[page]||homePage)();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  function homePage(){
+    const today=new Date().getDay();
+    const dayIndex=today>=1&&today<=5?today-1:0;
+    const todayClasses=timetable[dayIndex].classes;
+    return `<div class="page-content">
+      <section class="card welcome-card shadow-sm mb-4"><div class="card-body">
+        <p class="small opacity-75 mb-2">MY STUDY DASHBOARD · SEMESTER 2/2569</p>
+        <h2 class="fw-bold">สวัสดี! 👋</h2><p class="mb-3">จัดการตารางเรียนและงานของคุณได้ในที่เดียว</p>
+        <button class="btn btn-light text-primary fw-bold" onclick="goPage('schedule')">ดูตารางเรียน <i class="bi bi-arrow-right ms-1"></i></button>
+      </div></section>
+      <section class="row g-3 mb-4">
+        <div class="col-4"><div class="card summary-card h-100 text-center"><div class="card-body"><i class="bi bi-book text-primary"></i><h3 class="fw-bold mt-2">${uniqueSubjects}</h3><p class="text-secondary small mb-0">รายวิชา</p></div></div></div>
+        <div class="col-4"><div class="card summary-card h-100 text-center"><div class="card-body"><i class="bi bi-calendar-week text-success"></i><h3 class="fw-bold mt-2">5</h3><p class="text-secondary small mb-0">วันเรียน</p></div></div></div>
+        <div class="col-4"><div class="card summary-card h-100 text-center"><div class="card-body"><i class="bi bi-clock text-warning"></i><h3 class="fw-bold mt-2">19:00</h3><p class="text-secondary small mb-0">เลิกเรียน</p></div></div></div>
+      </section>
+      <section class="mb-4"><h4 class="section-title">เมนูการใช้งาน</h4><p class="text-secondary small">เลือกเมนูที่ต้องการ</p>
+        <div class="row g-3">
+          <div class="col-6 col-lg-3"><div class="card menu-card"><div class="card-body p-3 p-md-4"><div class="menu-icon bg-primary-subtle text-primary"><i class="bi bi-calendar-week"></i></div><h6 class="fw-bold">ตารางเรียน</h6><p class="small text-secondary">ดูตารางเรียนรายสัปดาห์</p><button class="btn btn-outline-primary btn-sm w-100" onclick="goPage('schedule')">เปิดตาราง</button></div></div></div>
+          <div class="col-6 col-lg-3"><div class="card menu-card"><div class="card-body p-3 p-md-4"><div class="menu-icon bg-warning-subtle text-warning"><i class="bi bi-journal-text"></i></div><h6 class="fw-bold">รายการงาน</h6><p class="small text-secondary">จัดการงานที่ได้รับ</p><button class="btn btn-outline-primary btn-sm w-100" onclick="goPage('tasks')">ดูรายการ</button></div></div></div>
+          <div class="col-6 col-lg-3"><div class="card menu-card"><div class="card-body p-3 p-md-4"><div class="menu-icon bg-success-subtle text-success"><i class="bi bi-bar-chart-line"></i></div><h6 class="fw-bold">ความคืบหน้า</h6><p class="small text-secondary">ติดตามการทำงาน</p><button class="btn btn-outline-primary btn-sm w-100" onclick="goPage('progress')">ดูความคืบหน้า</button></div></div></div>
+          <div class="col-6 col-lg-3"><div class="card menu-card"><div class="card-body p-3 p-md-4"><div class="menu-icon bg-info-subtle text-info"><i class="bi bi-person-circle"></i></div><h6 class="fw-bold">โปรไฟล์</h6><p class="small text-secondary">ข้อมูลนักศึกษา</p><button class="btn btn-outline-primary btn-sm w-100" onclick="goPage('profile')">ดูโปรไฟล์</button></div></div></div>
+        </div>
+      </section>
+      <section class="card panel mb-4"><div class="card-body p-4"><h5 class="fw-bold mb-3"><i class="bi bi-calendar-check text-primary me-2"></i>ตารางเรียนวันนี้ · ${timetable[dayIndex].day}</h5>
+        ${todayClasses.slice(0,3).map(c=>`<div class="task-item"><div class="d-flex justify-content-between gap-2"><strong>${c.code}</strong><span class="schedule-time">${c.time}</span></div><small class="text-secondary">ห้อง ${c.room} · ${c.teacher}</small></div>`).join('')}
+        <button class="btn btn-link text-decoration-none px-0 mt-2" onclick="goPage('schedule')">ดูตารางทั้งหมด <i class="bi bi-arrow-right"></i></button>
+      </div></section>
+    </div>`;
+  }
+  function schedulePage(){
+    const slots = [
+      {label:'07:30–08:00', key:'activity'},
+      {label:'08:00–09:00', key:'p1'},
+      {label:'09:00–10:00', key:'p2'},
+      {label:'10:00–11:00', key:'p3'},
+      {label:'11:00–12:00', key:'p4'},
+      {label:'12:00–13:00', key:'lunch'},
+      {label:'13:00–14:00', key:'p5'},
+      {label:'14:00–15:00', key:'p6'},
+      {label:'15:00–16:00', key:'p7'},
+      {label:'16:00–17:00', key:'p8'},
+      {label:'17:00–18:00', key:'p9'},
+      {label:'18:00–19:00', key:'p10'},
+      {label:'19:00–20:00', key:'p11'}
+    ];
+    const rows = [
+      {day:'วันจันทร์', cells:[
+        {span:1,type:'activity',title:'กิจกรรมหน้าเสาธง'},
+        {span:4,code:'31903-2004',room:'221',teacher:'มยุรี'},
+        {span:1,type:'lunch',title:'พักกลางวัน'},
+        {span:1,code:'31903-2004',room:'221',teacher:'มยุรี'},
+        {span:5,code:'31900-1003',room:'221',teacher:'อมรภัทร'},
+        {span:1,type:'home',title:'Home Room'}
+      ]},
+      {day:'วันอังคาร', cells:[
+        {span:1,type:'activity',title:'กิจกรรมหน้าเสาธง'},
+        {span:4,code:'31901-2008',room:'445',teacher:'พิสิษฐ์'},
+        {span:1,type:'lunch',title:'พักกลางวัน'},
+        {span:1,code:'31901-2008',room:'445',teacher:'พิสิษฐ์'},
+        {span:5,code:'31901-2011',room:'comIT1',teacher:'อุดม'}
+      ]},
+      {day:'วันพุธ', cells:[
+        {span:1,type:'activity',title:'กิจกรรมหน้าเสาธง'},
+        {span:4,code:'30000-1302',room:'224',teacher:'ปิยะรัตน์'},
+        {span:1,type:'lunch',title:'พักกลางวัน'},
+        {span:1,code:'30000-1212',room:'233',teacher:'กาญจนา'},
+        {span:2,code:'30000-2002',room:'comIT1',teacher:'อุดม'},
+        {span:2,code:'31901-2017',room:'comIT2',teacher:'ชัฎชกริช'},
+        {span:1,code:'30000-1212',room:'233',teacher:'กาญจนา'}
+      ]},
+      {day:'วันพฤหัสบดี', cells:[
+        {span:1,type:'activity',title:'กิจกรรมหน้าเสาธง'},
+        {span:4,code:'31901-2005',room:'445',teacher:'พิสิษฐ์'},
+        {span:1,type:'lunch',title:'พักกลางวัน'},
+        {span:1,code:'31901-2005',room:'445',teacher:'พิสิษฐ์'},
+        {span:5,code:'31901-2009',room:'comIT2',teacher:'ภานุวัฒน์ จันทรพร'}
+      ]},
+      {day:'วันศุกร์', cells:[
+        {span:1,type:'activity',title:'กิจกรรมหน้าเสาธง'},
+        {span:4,code:'31901-2013',room:'221',teacher:'อมรภัทร'},
+        {span:1,type:'lunch',title:'พักกลางวัน'},
+        {span:1,code:'31901-2013',room:'221',teacher:'อมรภัทร'},
+        {span:2,code:'30000-1202',room:'222',teacher:'ยุทธนา'},
+        {span:3,code:'30000-1501',room:'232',teacher:'ศรัณย์ภัทร'}
+      ]}
+    ];
+    const cellHtml = cell => {
+      if(cell.type==='activity') return `<td colspan="${cell.span}" class="special-cell activity-cell"><i class="bi bi-people-fill"></i><span>${cell.title}</span></td>`;
+      if(cell.type==='lunch') return `<td colspan="${cell.span}" class="special-cell lunch-cell"><i class="bi bi-cup-hot-fill"></i><span>${cell.title}</span></td>`;
+      if(cell.type==='home') return `<td colspan="${cell.span}" class="special-cell home-cell">${cell.title}</td>`;
+      return `<td colspan="${cell.span}" class="subject-cell"><strong>${cell.code}</strong><span>ห้อง ${cell.room}</span><small>${cell.teacher}</small></td>`;
+    };
+    return `<div class="page-content">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div><span class="info-pill mb-2"><i class="bi bi-calendar3"></i> ภาคเรียนที่ 2/2569</span><h3 class="section-title mb-1">ตารางเรียนประจำสัปดาห์</h3><p class="text-secondary mb-0 small">ตารางเรียนวันจันทร์–วันศุกร์</p></div>
+        <div class="d-flex gap-2"><button class="btn btn-outline-primary btn-sm" onclick="window.print()"><i class="bi bi-printer me-1"></i>พิมพ์ตาราง</button><button type="button" class="btn btn-primary btn-sm" onclick="saveTable(this)"><i class="bi bi-download me-1"></i>บันทึกเป็นรูป</button></div>
+      </div>
+      <div class="card panel border-0 p-2 p-md-3 mb-3">
+        <div class="table-responsive timetable-scroll">
+          <table class="table table-bordered timetable-table align-middle text-center mb-0">
+            <thead>
+              <tr><th class="day-heading">วัน / เวลา</th>${slots.map(s=>`<th>${s.label}</th>`).join('')}</tr>
+              <tr><th class="day-heading">วัน / คาบ</th><th>กิจกรรม</th><th>1</th><th>2</th><th>3</th><th>4</th><th>พัก</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th></tr>
+            </thead>
+            <tbody>${rows.map(r=>`<tr><th class="day-heading">${r.day}</th>${r.cells.map(cellHtml).join('')}</tr>`).join('')}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="d-flex flex-wrap gap-2 small text-secondary mb-3">
+        <span class="info-pill"><i class="bi bi-book"></i> รายวิชา</span>
+        <span class="info-pill" style="background:#f1f5f9;color:#475569"><i class="bi bi-people"></i> กิจกรรม</span>
+        <span class="info-pill" style="background:#fff7ed;color:#c2410c"><i class="bi bi-cup-hot"></i> พักกลางวัน</span>
+      </div>
+      <p class="small text-secondary"><i class="bi bi-info-circle me-1"></i>สามารถเลื่อนตารางไปทางซ้าย–ขวาได้เมื่อเปิดบนโทรศัพท์</p>
+    </div>`;
+  }
+  const taskItems = [
+    {id:1,title:'ใบงาน Responsive Design',subject:'การพัฒนาเว็บไซต์',due:'20 ธ.ค. 2569',status:'pending'},
+    {id:2,title:'ออกแบบหน้า UI',subject:'User Interface',due:'22 ธ.ค. 2569',status:'doing'},
+    {id:3,title:'แบบฝึกหัด HTML',subject:'การพัฒนาเว็บไซต์',due:'15 ธ.ค. 2569',status:'done'}
+  ];
+
+  function statusLabel(status){
+    return status==='done'?'เสร็จแล้ว':status==='doing'?'กำลังทำ':'รอส่ง';
+  }
+  function tasksPage(){
+    const done=taskItems.filter(t=>t.status==='done').length;
+    const doing=taskItems.filter(t=>t.status==='doing').length;
+    const pending=taskItems.filter(t=>t.status==='pending').length;
+    return `<div class="page-content">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+        <div><span class="info-pill mb-2"><i class="bi bi-journal-check"></i> MY TASKS</span><h3 class="section-title mb-1">รายการงานของฉัน</h3><p class="text-secondary mb-0 small">จัดระเบียบงานและติดตามกำหนดส่งในที่เดียว</p></div>
+        <button class="btn btn-primary rounded-3" onclick="openInfo('เพิ่มรายการงาน','ฟังก์ชันเพิ่มงานสามารถเชื่อมต่อฐานข้อมูลได้ในขั้นตอนถัดไป')"><i class="bi bi-plus-lg me-1"></i> เพิ่มงาน</button>
+      </div>
+      <section class="card page-hero mb-4"><div class="card-body d-flex justify-content-between align-items-center gap-3">
+        <div><div class="small opacity-75 mb-2">YOUR STUDY CHECKLIST</div><h4 class="fw-bold mb-2">ทุกงานมีความก้าวหน้าได้ ✨</h4><p class="small opacity-75 mb-0">ค่อย ๆ ทำทีละงาน แล้วคุณจะเข้าใกล้เป้าหมาย</p></div>
+        <i class="bi bi-clipboard2-check" style="font-size:56px;opacity:.85"></i>
+      </div></section>
+      <div class="row g-3 mb-4">
+        <div class="col-4"><div class="soft-card p-3 h-100"><div class="metric-icon bg-warning-subtle text-warning mb-2"><i class="bi bi-hourglass-split"></i></div><h3 class="fw-bold mb-0">${pending}</h3><small class="text-secondary">รอส่ง</small></div></div>
+        <div class="col-4"><div class="soft-card p-3 h-100"><div class="metric-icon bg-primary-subtle text-primary mb-2"><i class="bi bi-pencil-square"></i></div><h3 class="fw-bold mb-0">${doing}</h3><small class="text-secondary">กำลังทำ</small></div></div>
+        <div class="col-4"><div class="soft-card p-3 h-100"><div class="metric-icon bg-success-subtle text-success mb-2"><i class="bi bi-check2-circle"></i></div><h3 class="fw-bold mb-0">${done}</h3><small class="text-secondary">เสร็จแล้ว</small></div></div>
+      </div>
+      <div class="d-flex justify-content-between align-items-center mb-3"><h5 class="fw-bold mb-0">งานทั้งหมด</h5><span class="small text-secondary">${taskItems.length} รายการ</span></div>
+      <div class="d-grid gap-3">${taskItems.map(t=>`<div class="task-row">
+        <div class="metric-icon ${t.status==='done'?'bg-success-subtle text-success':t.status==='doing'?'bg-primary-subtle text-primary':'bg-warning-subtle text-warning'}"><i class="bi ${t.status==='done'?'bi-check2-circle':t.status==='doing'?'bi-pencil-square':'bi-journal-text'}"></i></div>
+        <div class="flex-grow-1 min-width-0"><div class="fw-bold">${t.title}</div><div class="small text-secondary mt-1">${t.subject}</div><div class="small text-secondary mt-2"><i class="bi bi-calendar-event me-1"></i>กำหนดส่ง ${t.due}</div></div>
+        <span class="task-status ${t.status}">${statusLabel(t.status)}</span>
+      </div>`).join('')}</div>
+      <p class="small text-secondary mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>รายการงานนี้เป็นข้อมูลตัวอย่าง สามารถปรับแก้ให้ตรงกับงานจริงได้</p>
+    </div>`;
+  }
+
+  function progressPage(){
+    const total=taskItems.length;
+    const done=taskItems.filter(t=>t.status==='done').length;
+    const percent=Math.round(done/total*100);
+    const pending=taskItems.filter(t=>t.status==='pending').length;
+    const doing=taskItems.filter(t=>t.status==='doing').length;
+    return `<div class="page-content">
+      <div class="mb-4"><span class="info-pill mb-2"><i class="bi bi-graph-up-arrow"></i> STUDY ANALYTICS</span><h3 class="section-title mb-1">ความคืบหน้าของฉัน</h3><p class="text-secondary small mb-0">ภาพรวมการทำงานและเป้าหมายการเรียน</p></div>
+      <section class="card page-hero mb-4"><div class="card-body">
+        <div class="small opacity-75 mb-2">YOUR OVERALL PROGRESS</div><div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+          <div><h4 class="fw-bold mb-2">ก้าวหน้าไปอีกขั้นแล้ว!</h4><p class="small opacity-75 mb-0">ทำต่อเนื่องอีกนิด เป้าหมายก็อยู่ไม่ไกล</p></div>
+          <div class="progress-ring"><div class="progress-ring-content"><div class="fw-bold fs-2 text-primary">${percent}%</div><small class="text-secondary">สำเร็จ</small></div></div>
+        </div>
+      </div></section>
+      <div class="row g-3 mb-4">
+        <div class="col-4"><div class="soft-card p-3 text-center"><div class="fs-3 fw-bold text-success">${done}</div><small class="text-secondary">เสร็จแล้ว</small></div></div>
+        <div class="col-4"><div class="soft-card p-3 text-center"><div class="fs-3 fw-bold text-primary">${doing}</div><small class="text-secondary">กำลังทำ</small></div></div>
+        <div class="col-4"><div class="soft-card p-3 text-center"><div class="fs-3 fw-bold text-warning">${pending}</div><small class="text-secondary">รอส่ง</small></div></div>
+      </div>
+      <section class="soft-card p-4 mb-3"><div class="d-flex justify-content-between align-items-center mb-2"><h5 class="fw-bold mb-0">สรุปงานทั้งหมด</h5><span class="small text-secondary">${done}/${total} งาน</span></div>
+        <div class="progress-track"><div class="progress-bar bg-primary" style="width:${percent}%;height:100%"></div></div>
+        <p class="small text-secondary mt-3 mb-0">คุณทำงานสำเร็จแล้ว ${done} จาก ${total} งาน</p>
+      </section>
+      <section class="soft-card p-4"><h5 class="fw-bold mb-3">ความคืบหน้าแยกตามสถานะ</h5>
+        <div class="mb-3"><div class="d-flex justify-content-between small mb-2"><span><i class="bi bi-check-circle-fill text-success me-2"></i>เสร็จแล้ว</span><strong>${done} งาน</strong></div><div class="progress-track"><div class="progress-bar bg-success" style="width:${done/total*100}%;height:100%"></div></div></div>
+        <div class="mb-3"><div class="d-flex justify-content-between small mb-2"><span><i class="bi bi-pencil-fill text-primary me-2"></i>กำลังทำ</span><strong>${doing} งาน</strong></div><div class="progress-track"><div class="progress-bar bg-primary" style="width:${doing/total*100}%;height:100%"></div></div></div>
+        <div><div class="d-flex justify-content-between small mb-2"><span><i class="bi bi-hourglass-split text-warning me-2"></i>รอส่ง</span><strong>${pending} งาน</strong></div><div class="progress-track"><div class="progress-bar bg-warning" style="width:${pending/total*100}%;height:100%"></div></div></div>
+      </section>
+      <p class="small text-secondary mt-3"><i class="bi bi-info-circle me-1"></i>ตัวเลขความคืบหน้าคำนวณจากรายการงานตัวอย่างในระบบ</p>
+    </div>`;
+  }
+
+  function profilePage(){
+    return `<div class="page-content">
+      <div class="mb-4"><span class="info-pill mb-2"><i class="bi bi-person-badge"></i> MY ACCOUNT</span><h3 class="section-title mb-1">โปรไฟล์ของฉัน</h3><p class="text-secondary small mb-0">ข้อมูลบัญชีและรายละเอียดการศึกษา</p></div>
+      <section class="soft-card overflow-hidden mb-4">
+        <div class="profile-cover"></div>
+        <div class="px-4 pb-4 text-center"><div class="profile-avatar"><i class="bi bi-person-fill"></i></div>
+          <h4 class="fw-bold mt-3 mb-1">นักศึกษา StudyFlow</h4><p class="text-secondary small mb-3">Student Account · วิทยาลัยเทคนิคนางรอง</p>
+          <span class="badge rounded-pill text-bg-success-subtle text-success px-3 py-2"><i class="bi bi-check-circle-fill me-1"></i>กำลังศึกษา</span>
+        </div>
+      </section>
+      <section class="soft-card p-4 mb-3"><h5 class="fw-bold mb-3"><i class="bi bi-mortarboard text-primary me-2"></i>ข้อมูลการศึกษา</h5>
+        <div class="profile-info"><span>ชื่อ-นามสกุล</span><strong>นักศึกษา</strong></div>
+        <div class="profile-info"><span>สถานศึกษา</span><strong>วิทยาลัยเทคนิคนางรอง</strong></div>
+        <div class="profile-info"><span>ภาคเรียน</span><strong>2/2569</strong></div>
+        <div class="profile-info"><span>สถานะ</span><strong class="text-success">กำลังศึกษา</strong></div>
+      </section>
+      <section class="soft-card p-4 mb-3"><h5 class="fw-bold mb-3"><i class="bi bi-sliders text-primary me-2"></i>การตั้งค่า</h5>
+        
+        <button class="profile-action w-100 mb-2 text-start" onclick="openInfo('แก้ไขโปรไฟล์','สามารถเพิ่มชื่อจริง รหัสนักศึกษา และสาขาวิชาได้ในขั้นตอนถัดไป')"><i class="bi bi-pencil-square"></i><span class="flex-grow-1">แก้ไขข้อมูลส่วนตัว</span><i class="bi bi-chevron-right text-secondary"></i></button>
+        <button class="profile-action w-100 text-start" onclick="openInfo('เกี่ยวกับ StudyFlow','StudyFlow คือ Student Planner สำหรับจัดการตารางเรียนและงานของนักศึกษา')"><i class="bi bi-info-circle"></i><span class="flex-grow-1">เกี่ยวกับแอปพลิเคชัน</span><i class="bi bi-chevron-right text-secondary"></i></button>
+      </section>
+      <div class="text-center text-secondary small py-2">StudyFlow Student Planner · Version 1.0</div>
+      <button type="button" class="btn btn-outline-danger w-100 mt-3 mb-3" onclick="logout()">ออกจากระบบ</button>
+    </div>`;
+  }
+  document.querySelectorAll('.bottom-nav button').forEach(button=>button.addEventListener('click',()=>goPage(button.dataset.page)));
+  goPage('home');
+</script>
+<script>
+(()=>{
+const root=document.documentElement,btn=document.createElement('button');
+btn.type='button';btn.className='btn btn-light';btn.setAttribute('aria-label','สลับธีมสว่าง/มืด');
+function theme(t){root.dataset.bsTheme=t;btn.innerHTML='<i class="bi bi-'+(t==='dark'?'sun':'moon-stars')+' fs-5"></i>';try{localStorage.setItem('sf-theme3',t)}catch(e){}}
+let saved;try{saved=localStorage.getItem('sf-theme3')}catch(e){}
+btn.onclick=()=>theme(root.dataset.bsTheme==='dark'?'light':'dark');
+theme('light');
+addEventListener('beforeprint',()=>root.dataset.bsTheme='light');
+addEventListener('afterprint',()=>{try{theme(localStorage.getItem('sf-theme3')||'light')}catch(e){theme('light')}});
+const dur=n=>[n>=60?Math.floor(n/60)+' ชม.':'',n%60?n%60+' นาที':''].join(' ').trim();
+const mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
+function live(){
+  const hero=document.querySelector('.welcome-card');if(!hero)return;
+  let box=document.getElementById('live');
+  if(!box){box=document.createElement('section');box.id='live';box.className='mb-4';hero.after(box)}
+  const d=new Date(),now=d.getHours()*60+d.getMinutes();
+  let label,c,day,pct=null,note='';
+  for(let off=0;off<8&&!c;off++){
+    const w=(d.getDay()+off)%7;if(w<1||w>5)continue;
+    day=timetable[w-1];
+    c=day.classes.find(x=>off||mins(x.time.split('–')[1])>now);
+    if(c){
+      const [a,b]=c.time.split('–').map(mins);
+      if(!off&&now>=a){label='กำลังเรียนอยู่';pct=Math.round((now-a)/(b-a)*100);note='เหลืออีก '+dur(b-now)}
+      else{label='คาบถัดไป';note=off?day.day:'เริ่มในอีก '+dur(a-now)}
+    }
+  }
+  if(!c){box.remove();return}
+  box.innerHTML=`<div class="d-flex justify-content-between small text-secondary"><span>${label}</span><span>${note}</span></div>
+  <div class="fs-4 fw-bold mt-1">${c.code}</div><div class="small">${c.time} น. ห้อง ${c.room} อ.${c.teacher}</div>`+(pct===null?'':`<div class="bar mt-3"><i style="width:${pct}%"></i></div>`);
+}
+const go=window.goPage;
+window.goPage=p=>{go(p);live()};
+live();setInterval(live,30000);
+})();
+</script>
+<style>.modal-content,dialog.sf{background:var(--bg)!important}
+dialog.sf{color:var(--navy);border:1px solid var(--line);border-radius:20px;width:min(92vw,420px);padding:22px}
+dialog.sf::backdrop{background:rgba(5,6,20,.7)}</style>
+<dialog class="sf" id="sfDlg"></dialog>
+<script>
+(()=>{
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){openInfo('บันทึกไม่ได้','เบราว์เซอร์นี้ไม่อนุญาตให้เก็บข้อมูล ข้อมูลจะหายเมื่อปิดหน้า')}};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let tasks=load('sf-tasks',taskItems.map(t=>({...t}))),me=load('sf-profile',{name:'',id:'',major:''}),page='home';
+const sync=()=>taskItems.splice(0,taskItems.length,...tasks.map(t=>({...t,title:esc(t.title),subject:esc(t.subject),due:esc(t.due)})));
+const commit=()=>{sync();save('sf-tasks',tasks);goPage(page)};
+const dlg=document.getElementById('sfDlg');
+function form(title,fields,onSave){
+  dlg.innerHTML='<form method="dialog"><h5 class="fw-bold mb-3">'+title+'</h5>'+fields.map(([n,l,v,type,req])=>`<label class="d-block mb-3 small">${l}<input class="form-control mt-1" name="${n}" type="${type||'text'}" value="${esc(v)}" maxlength="80" ${req?'required':''}></label>`).join('')+'<div class="d-flex gap-2"><button type="button" class="btn btn-light flex-fill">ยกเลิก</button><button class="btn btn-primary flex-fill">บันทึก</button></div></form>';
+  dlg.querySelector('[type=button]').onclick=()=>dlg.close();
+  dlg.querySelector('form').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,v.trim()]));dlg.close();onSave(d)};
+  dlg.showModal();
+}
+function taskForm(i){
+  const t=tasks[i]||{};
+  form(i>=0?'แก้ไขงาน':'เพิ่มรายการงาน',[['title','ชื่องาน',t.title,'text',1],['subject','วิชา',t.subject],['due',i>=0?'กำหนดส่ง':'วันกำหนดส่ง',i>=0?t.due:'',i>=0?'text':'date']],d=>{
+    if(!d.title)return;
+    if(i<0&&d.due)d.due=new Date(d.due+'T00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});
+    d.due=d.due||'ไม่ระบุ';
+    if(i>=0)tasks[i]={...t,...d};else tasks.push({...d,status:'pending'});
+    commit();
+  });
+}
+function enhance(){
+  const el=document.getElementById('pageContent');
+  if(page==='tasks'){
+    el.querySelector('.btn-primary').onclick=()=>taskForm(-1);
+    el.querySelectorAll('.task-row').forEach((row,i)=>{
+      row.classList.add('flex-wrap');
+      const bar=document.createElement('div');bar.className='d-flex gap-2 w-100 justify-content-end';
+      bar.innerHTML='<select class="form-select form-select-sm w-auto" aria-label="สถานะงาน"><option value="pending">รอส่ง</option><option value="doing">กำลังทำ</option><option value="done">เสร็จแล้ว</option></select><button class="btn btn-light btn-sm">แก้ไข</button><button class="btn btn-light btn-sm text-danger">ลบ</button>';
+      const [sel,edit,del]=bar.children;
+      sel.value=tasks[i].status;sel.onchange=()=>{tasks[i].status=sel.value;commit()};
+      edit.onclick=()=>taskForm(i);
+      del.onclick=()=>{if(del.dataset.sure){tasks.splice(i,1);commit()}else{del.dataset.sure=1;del.textContent='กดอีกครั้งเพื่อลบ'}};
+      row.append(bar);
+    });
+    el.querySelector('p.mt-3').textContent='ข้อมูลถูกบันทึกไว้ในเบราว์เซอร์ของเครื่องนี้';
+  }
+  if(page==='progress')el.querySelector('p.mt-3:last-child').textContent='คำนวณจากรายการงานของคุณ';
+  if(page==='profile'){
+    el.querySelector('h4').textContent=me.name||'นักศึกษา StudyFlow';
+    el.querySelector('.profile-info strong').textContent=me.name||'ยังไม่ได้ระบุ';
+    const first=el.querySelector('.profile-info');
+    [['เบอร์โทรศัพท์',me.phone],['ห้อง/กลุ่มเรียน',me.group],['ระดับชั้น',me.level],['สาขาวิชา',me.major],['รหัสนักศึกษา',me.id]].forEach(([l,v])=>{const r=first.cloneNode(true);r.children[0].textContent=l;r.children[1].textContent=v||'ยังไม่ได้ระบุ';first.after(r)});
+    el.querySelector('.profile-action').onclick=()=>form('แก้ไขข้อมูลส่วนตัว',[['name','ชื่อ-นามสกุล',me.name],['id','รหัสนักศึกษา',me.id],['major','สาขาวิชา',me.major,'text',1],['level','ระดับชั้น (เช่น ปวส.2)',me.level,'text',1],['group','ห้อง/กลุ่มเรียน',me.group,'text',1],['phone','เบอร์โทรศัพท์',me.phone,'tel',1]],async d=>{
+      me=d;save('sf-profile',me);goPage('profile');
+      if(!sb)return;
+      const {error}=await sb.auth.updateUser({data:me});
+      openInfo(error?'บันทึกออนไลน์ไม่สำเร็จ':'บันทึกแล้ว',error?'ข้อมูลเก็บไว้ในเครื่องนี้ กรุณาลองบันทึกอีกครั้ง':'บันทึกข้อมูลกับบัญชีของคุณเรียบร้อย');
+    });
+    const edit=document.createElement('button');edit.type='button';edit.className='btn btn-primary w-100 mt-3';edit.textContent='กรอก / แก้ไขข้อมูล';
+    edit.onclick=el.querySelector('.profile-action').onclick;
+    el.querySelector('.badge').parentElement.append(edit);
+  }
+  if(page==='home'&&me.name)el.querySelector('.welcome-card h2').textContent='สวัสดี '+me.name+' 👋';
+}
+const progress=window.progressPage;
+window.progressPage=()=>taskItems.length?progress():'<div class="page-content"><div class="empty-note">ยังไม่มีงาน เพิ่มงานแรกได้ที่หน้ารายการงาน</div><p class="mt-3"></p></div>';
+const go=window.goPage;
+window.goPage=p=>{const y=p===page?scrollY:0;page=p;go(p);enhance();if(y)scrollTo({top:y,behavior:'instant'})};
+sync();goPage('home');
+if(sb)sb.auth.getSession().then(({data})=>{
+  if(!data.session)return;
+  const m=data.session.user.user_metadata;
+  me=Object.fromEntries(['name','id','major','level','group','phone'].map(k=>[k,m[k]||'']));
+  save('sf-profile',me);goPage(page);
+});
+})();
+</script>
+<style>
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  *{animation:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{background:#fff!important;padding:0!important;margin:0!important}
+  body>:not(main),#pageContent .page-content>:not(.panel){display:none!important}
+  .main-container{max-width:none!important;padding:0!important}
+  .panel{box-shadow:none!important;border:0!important;padding:0!important;backdrop-filter:none!important}
+  .timetable-scroll{overflow:visible!important}
+  .timetable-table{min-width:0!important;width:100%!important;table-layout:fixed;font-size:8px!important}
+  .timetable-table :is(th,td){min-width:0!important;padding:3px 1px!important;white-space:normal!important;overflow-wrap:anywhere}
+  .timetable-table :is(strong,span,small){font-size:8px!important}
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script>
+async function saveTable(btn){
+  btn.disabled=true;
+  const box=document.createElement('div');
+  box.style.cssText='position:fixed;left:-9999px;top:0;width:1300px;padding:20px;background:#fff';
+  box.innerHTML='<h4>ตารางเรียน ภาคเรียนที่ 2/2569</h4>';
+  box.append(document.querySelector('.timetable-table').cloneNode(true));
+  document.body.append(box);
+  try{
+    const canvas=await html2canvas(box,{scale:2,backgroundColor:'#fff'});
+    const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+    const file=new File([blob],'timetable.png',{type:'image/png'});
+    openInfo('ตารางเรียนของคุณ','');
+    const msg=document.getElementById('modalMessage'),img=new Image(),b=document.createElement('button');
+    img.src=canvas.toDataURL();img.className='img-fluid border rounded';img.alt='ตารางเรียน';
+    b.type='button';b.className='btn btn-outline-primary w-100 mt-3';b.textContent='บันทึก / แชร์รูป';
+    b.onclick=()=>{
+      if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(()=>{});
+      else{const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=file.name;l.click()}
+    };
+    msg.append(img,b);
+  }catch(e){openInfo('สร้างรูปไม่สำเร็จ','กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่')}
+  box.remove();btn.disabled=false;
+}
+</script>
+<style>
+.page-content>*{animation:rise .45s ease both}
+.page-content>:nth-child(2){animation-delay:.07s}.page-content>:nth-child(3){animation-delay:.14s}.page-content>:nth-child(n+4){animation-delay:.21s}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+button:active,.menu-card:active{transform:scale(.95)}
+.menu-card{cursor:pointer}
+.confetti{position:fixed;top:-20px;z-index:2000;font-size:22px;pointer-events:none;animation:fall 1.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
+@media(prefers-reduced-motion:reduce){.page-content>*,.confetti{animation:none}.confetti{display:none}}
+</style>
+<script>
+(()=>{
+function party(){
+  for(let i=0;i<30;i++){const s=document.createElement('span');s.className='confetti';s.textContent=['🎉','✨','⭐','🎊'][i%4];s.style.left=Math.random()*95+'vw';s.style.animationDelay=Math.random()*.5+'s';document.body.append(s);setTimeout(()=>s.remove(),2500)}
+}
+document.addEventListener('change',e=>{if(e.target.matches('.task-row select')&&e.target.value==='done')party()},true);
+function extras(){
+  const el=document.getElementById('pageContent'),hi=el.querySelector('.welcome-card h2');
+  if(hi){
+    const hr=new Date().getHours(),word=hr<12?'อรุณสวัสดิ์':hr<17?'สวัสดีตอนบ่าย':'สวัสดีตอนเย็น';
+    hi.textContent=hi.textContent.replace(/^(อรุณสวัสดิ์|สวัสดีตอนบ่าย|สวัสดีตอนเย็น|สวัสดี!?)/,word);
+  }
+  el.querySelectorAll('.menu-card').forEach(c=>c.onclick=e=>{if(!e.target.closest('button'))c.querySelector('button').click()});
+  el.querySelectorAll('.summary-card h3').forEach(n=>{
+    const end=+n.textContent;if(!Number.isInteger(end))return;
+    let v=0;n.textContent=0;const t=setInterval(()=>{n.textContent=++v;if(v>=end)clearInterval(t)},600/(end||1));
+  });
+}
+const go=window.goPage;
+window.goPage=p=>{go(p);extras()};
+extras();
+})();
+</script>
+<style>
+#bell .dot{position:absolute;top:-6px;right:-6px;min-width:20px;border-radius:99px;background:#ef4444;color:#fff;font-size:11px;line-height:20px}
+#bell.ring i{display:inline-block;animation:ring 1s ease 3}
+@keyframes ring{20%,60%{transform:rotate(18deg)}40%,80%{transform:rotate(-18deg)}}
+</style>
+<script>
+(()=>{
+const reg='serviceWorker' in navigator?navigator.serviceWorker.register('sw.js').catch(()=>null):Promise.resolve(null);
+const supported='Notification' in window;
+function notes(){
+  const d=new Date(),now=d.getHours()*60+d.getMinutes(),list=[];
+  const day=timetable[d.getDay()-1];
+  if(day)day.classes.forEach(c=>{
+    const [a]=c.time.split('–'),[x,y]=a.split(':').map(Number),left=x*60+y-now;
+    if(left>0)list.push({key:d.toDateString()+a,left,icon:'📚',text:`${c.code} เวลา ${a} น. ห้อง ${c.room}`});
+  });
+  let tasks=taskItems;
+  try{tasks=JSON.parse(localStorage.getItem('sf-tasks'))||taskItems}catch(e){}
+  tasks.filter(t=>t.status!=='done').forEach(t=>list.push({icon:'📝',text:`${t.title} (ส่ง ${t.due})`}));
+  return list;
+}
+function badge(){
+  const bell=document.getElementById('bell'),n=notes().length;
+  let dot=bell.querySelector('.dot');
+  if(!dot){dot=document.createElement('span');dot.className='dot';bell.append(dot)}
+  dot.textContent=n;dot.hidden=!n;
+}
+async function send(title,body){
+  if(!supported||Notification.permission!=='granted')return;
+  const r=await reg;
+  try{if(r){await navigator.serviceWorker.ready;await r.showNotification(title,{body,icon:'icons/icon-192x192.png'})}else new Notification(title,{body})}catch(e){}
+}
+function check(){
+  badge();
+  notes().filter(n=>n.left<=15).forEach(n=>{
+    try{if(localStorage.getItem('sf-n-'+n.key))return}catch(e){}
+    const bell=document.getElementById('bell');bell.classList.add('ring');setTimeout(()=>bell.classList.remove('ring'),3200);
+    if(supported&&Notification.permission==='granted'){send('ใกล้ถึงเวลาเรียน',n.text);try{localStorage.setItem('sf-n-'+n.key,1)}catch(e){}}
+  });
+}
+window.openNotes=()=>{
+  openInfo('การแจ้งเตือน','');
+  const msg=document.getElementById('modalMessage');
+  const list=notes();
+  (list.length?list:[{icon:'✅',text:'ไม่มีรายการแจ้งเตือน'}]).forEach(n=>{
+    const p=document.createElement('div');p.className='text-start border rounded-3 p-2 mb-2';p.textContent=n.icon+' '+n.text;msg.append(p);
+  });
+  const b=document.createElement('button');b.type='button';b.className='btn btn-outline-primary w-100 mt-2';
+  if(!supported){b.textContent='บน iPhone ต้องเปิดจากไอคอนหน้าจอโฮม';b.disabled=true}
+  else b.textContent=Notification.permission==='granted'?'ทดสอบการแจ้งเตือน':'เปิดการแจ้งเตือน';
+  b.onclick=async()=>{
+    const p=await Notification.requestPermission();
+    if(p==='granted'){b.textContent='ทดสอบการแจ้งเตือน';await send('StudyFlow 🎓','เปิดการแจ้งเตือนเรียบร้อยแล้ว');check()}
+    else b.textContent='ยังไม่ได้รับอนุญาต กรุณาเปิดในการตั้งค่า';
+  };
+  msg.append(b);
+};
+check();setInterval(check,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+})();
+</script>
+<style>
+#fab{position:fixed;right:18px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:1040;width:58px;height:58px;border:0;border-radius:20px;background:#10a37f;color:#fff;font-size:30px;box-shadow:0 12px 26px rgba(16,163,127,.4)}
+.chips{display:flex;gap:8px;overflow-x:auto}.chips button{border:1px solid #dbe7e2;background:#fff;color:#4b5f57;border-radius:99px;padding:7px 15px;white-space:nowrap}
+.chips button.on{background:#10a37f;border-color:#10a37f;color:#fff}
+@media print{#fab{display:none}}
+</style>
+<button type="button" id="fab" aria-label="เพิ่มงาน">+</button>
+<script>
+(()=>{
+let status='',q='';
+function filter(){
+  document.querySelectorAll('.task-row').forEach(r=>{
+    const s=r.querySelector('select');
+    r.style.display=(!status||s&&s.value===status)&&r.querySelector('.flex-grow-1').textContent.toLowerCase().includes(q)?'':'none';
+  });
+}
+function tools(){
+  const row=document.querySelector('#pageContent .task-row');
+  if(!row||document.getElementById('find'))return;
+  const box=document.createElement('div');box.className='mb-3';
+  box.innerHTML='<input id="find" type="search" class="form-control rounded-4 mb-2" placeholder="🔍 ค้นหางานหรือวิชา" aria-label="ค้นหางาน"><div class="chips">'+[['','ทั้งหมด'],['pending','รอส่ง'],['doing','กำลังทำ'],['done','เสร็จแล้ว']].map(([v,l])=>`<button type="button" data-s="${v}">${l}</button>`).join('')+'</div>';
+  row.parentElement.before(box);
+  const input=box.querySelector('input'),mark=()=>box.querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===status));
+  input.value=q;input.oninput=()=>{q=input.value.trim().toLowerCase();filter()};
+  box.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{status=b.dataset.s;mark();filter()});
+  mark();filter();
+}
+const go=window.goPage;
+window.goPage=p=>{go(p);tools()};
+document.getElementById('fab').onclick=()=>{goPage('tasks');document.querySelector('#pageContent .btn-primary').click()};
+})();
+</script>
+</body>
+</html>
